@@ -227,7 +227,7 @@
     <div class="bg-white dark:bg-slate-800 w-full max-w-sm rounded-2xl p-5 shadow-2xl transition-transform duration-300 scale-95 border border-slate-100 dark:border-slate-700" id="modal-detail-box">
         <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-700 pb-2 mb-3">
             <div>
-                <h3 class="font-bold text-base">Chi Tiết Đơn Hàng</h3>
+                <h3 class="font-bold text-base">Văn Minh Ship - Chi Tiết Đơn Hàng</h3>
                 <p id="md-time" class="text-[11px] font-medium text-slate-400"></p>
             </div>
             <button id="btn-md-close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 flex justify-center items-center"><i class="fa-solid fa-xmark text-slate-500"></i></button>
@@ -919,7 +919,11 @@ $('btn-export').onclick = () => {
     });
     const fileName = `VMShip_Backup_${Utils.formatDate()}.csv`;
     const cap = window.Capacitor;
-    if (cap && cap.Plugins && cap.Plugins.Filesystem && cap.Plugins.Share) {
+    const isNative = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+    if (isNative) {
+        if (!cap.Plugins || !cap.Plugins.Filesystem || !cap.Plugins.Share) {
+            return Utils.toast("App chưa cài plugin xuất file (Filesystem/Share)");
+        }
         (async () => {
             try {
                 const saved = await cap.Plugins.Filesystem.writeFile({
@@ -930,16 +934,19 @@ $('btn-export').onclick = () => {
                 });
                 Utils.toast("Đã xuất CSV");
             } catch (err) {
+                if (err && /cancel/i.test(err.message || String(err))) return;
                 console.error(err);
                 Utils.toast("Xuất CSV thất bại");
             }
         })();
         return;
     }
-    const link = document.createElement("a"); 
-    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); 
-    link.download = fileName; 
-    link.click(); 
+    const link = document.createElement("a");
+    const blobUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    link.href = blobUrl;
+    link.download = fileName;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
     Utils.toast("Đã xuất CSV");
 };
 
