@@ -927,16 +927,21 @@ $('btn-export').onclick = () => {
         (async () => {
             try {
                 const saved = await cap.Plugins.Filesystem.writeFile({
-                    path: fileName, data: csv, directory: 'CACHE', encoding: 'utf8'
+                    path: 'VMShip/' + fileName, data: csv, directory: 'DOCUMENTS', encoding: 'utf8', recursive: true
                 });
-                await cap.Plugins.Share.share({
-                    title: 'Sao lưu VM SHIP', url: saved.uri, dialogTitle: 'Lưu / gửi file sao lưu'
-                });
-                Utils.toast("Đã xuất CSV");
+                Utils.toast("Đã lưu vào Documents/VMShip/" + fileName);
+                try {
+                    await cap.Plugins.Share.share({
+                        title: 'Sao lưu VM SHIP', url: saved.uri, dialogTitle: 'Lưu / gửi file sao lưu'
+                    });
+                } catch (shareErr) {
+                    if (!(shareErr && /cancel/i.test(shareErr.message || String(shareErr)))) {
+                        console.warn(shareErr);
+                    }
+                }
             } catch (err) {
-                if (err && /cancel/i.test(err.message || String(err))) return;
                 console.error(err);
-                Utils.toast("Xuất CSV thất bại");
+                Utils.toast("Xuất CSV thất bại: " + (err && err.message ? err.message : err));
             }
         })();
         return;
@@ -945,7 +950,9 @@ $('btn-export').onclick = () => {
     const blobUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
     link.href = blobUrl;
     link.download = fileName;
+    document.body.appendChild(link);
     link.click();
+    link.remove();
     setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
     Utils.toast("Đã xuất CSV");
 };
